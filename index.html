@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Happy Bornday Nick Asrai</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --shadow: 3px 3px 8px rgba(0,0,0,.7);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:0; height:100vh; overflow:hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      color:#fff; text-align:center; position:relative;
+    }
+    /* Background wallpaper layer */
+    body::before{
+      content:"";
+      position:absolute; inset:0;
+      background:url('background.jpg') no-repeat center center/cover;
+      z-index:-1;
+      filter: saturate(1.1) contrast(1.05);
+    }
+
+    /* Wishes */
+    #wishes, #subwish{
+      width:100%;
+      text-shadow: var(--shadow);
+      opacity:0;
+      transform: translateY(10px) scale(.98);
+    }
+    #wishes{
+      position:absolute; top:14%;
+      font-size: clamp(28px, 5vw, 64px);
+      font-weight: 800;
+      letter-spacing:.5px;
+      /* shimmer */
+      background: linear-gradient(90deg, #ffffff, #ffd700, #ffffff);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: floaty 3s ease-in-out infinite alternate, shimmer 4s linear infinite;
+    }
+    #subwish{
+      position:absolute; top:28%;
+      font-size: clamp(18px, 3vw, 34px);
+      font-weight: 700;
+      animation: floaty 3s ease-in-out 1.2s infinite alternate;
+    }
+
+    @keyframes floaty{
+      0% { transform: translateY(0) scale(1); }
+      100%{ transform: translateY(-12px) scale(1.02); }
+    }
+    @keyframes shimmer{
+      0%{ background-position: 0% 0%; }
+      100%{ background-position: 200% 0%; }
+    }
+
+    /* Typewriter caret (only during typing) */
+    .typing::after{
+      content:"|";
+      margin-left:2px;
+      animation: blink 0.9s steps(1) infinite;
+    }
+    @keyframes blink{ 50% { opacity:0; } }
+
+    /* Canvas for balls */
+    canvas{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+    }
+
+    /* Start button */
+    #startBtn{
+      position:absolute; left:50%; top:50%;
+      transform: translate(-50%, -50%);
+      padding:14px 26px; font-size:1.2rem; font-weight:800;
+      border:none; border-radius:14px; cursor:pointer;
+      background: linear-gradient(90deg, gold, #fff6a5);
+      color:#1b1b1b; box-shadow:0 8px 30px rgba(0,0,0,.35);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    #startBtn:hover{ transform: translate(-50%, -50%) scale(1.04); box-shadow:0 10px 36px rgba(0,0,0,.45); }
+    #startBtn:active{ transform: translate(-50%, -50%) scale(0.98); }
+
+    /* Subtle dark overlay so text pops */
+    .vignette{
+      position:absolute; inset:0; pointer-events:none;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(0,0,0,.35) 100%);
+      mix-blend-mode: multiply;
+    }
+  </style>
+</head>
+<body>
+  <div id="wishes" class="typing">🎉 Happy Bornday, Nick Asrai 🎂⚽</div>
+  <div id="subwish" class="typing">🥳 Semoga mendapat IC biru :P 🎁✨</div>
+
+  <canvas id="ballCanvas"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <button id="startBtn">Start Celebration 🎉</button>
+
+  <audio id="bg-music" preload="auto" loop>
+    <source src="realmadrid.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // ------ Typewriter effect -------
+    function typeWriter(el, fullText, speed=50){
+      el.textContent = "";               // clear existing (we'll add emojis back at end)
+      el.classList.add('typing');
+      const emojis = /[^\w\s,.'-]/g;     // grab trailing emojis to re-append after typing
+      const match = fullText.match(emojis);
+      const trailing = match ? match.join('') : "";
+      const plain = fullText.replace(emojis, '').trim();
+
+      let i=0;
+      const tick = () => {
+        if(i <= plain.length){
+          el.textContent = plain.slice(0,i);
+          i++;
+          setTimeout(tick, speed);
+        } else {
+          el.classList.remove('typing');
+          el.textContent = plain + (trailing ? " " + trailing : "");
+        }
+      };
+      tick();
+    }
+
+    // ------ Canvas & balls -------
+    const canvas = document.getElementById("ballCanvas");
+    const ctx = canvas.getContext("2d");
+    function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+
+    // Load ball image with fallback
+    const ballImage = new Image();
+    let imageReady = false;
+    ballImage.onload = () => { imageReady = true; };
+    ballImage.onerror = () => { console.warn("soccerball.png not found; using fallback circles."); };
+    ballImage.src = "soccerball.png";
+
+    class Ball{
+      constructor(){
+        this.r = 34;
+        this.x = Math.random() * (canvas.width - this.r*2) + this.r;
+        this.y = Math.random() * (canvas.height - this.r*2) + this.r;
+        this.dx = (Math.random() - 0.5) * 6;
+        this.dy = (Math.random() - 0.5) * 6;
+        this.spin = (Math.random() - 0.5) * 0.08;
+        this.angle = Math.random() * Math.PI*2;
+      }
+      draw(){
+        if(imageReady){
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.angle);
+          ctx.drawImage(ballImage, -this.r, -this.r, this.r*2, this.r*2);
+          ctx.restore();
+        }else{
+          // fallback white ball
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = "black";
+          ctx.shadowBlur = 18;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "rgba(0,0,0,.5)";
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      update(){
+        this.x += this.dx; this.y += this.dy;
+        this.angle += this.spin;
+
+        if(this.x + this.r > canvas.width || this.x - this.r < 0) this.dx *= -1;
+        if(this.y + this.r > canvas.height || this.y - this.r < 0) this.dy *= -1;
+
+        this.draw();
+      }
+    }
+
+    let balls = [];
+    let running = false;
+
+    function animate(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      for(const b of balls) b.update();
+      requestAnimationFrame(animate);
+    }
+
+    // ------ Start Celebration -------
+    const wishesEl = document.getElementById('wishes');
+    const subwishEl = document.getElementById('subwish');
+    const music = document.getElementById('bg-music');
+    const startBtn = document.getElementById('startBtn');
+
+    function revealText(){
+      // fade/scale in
+      wishesEl.style.opacity = 1;
+      wishesEl.style.transform = "translateY(0) scale(1)";
+      subwishEl.style.opacity = 1;
+      subwishEl.style.transform = "translateY(0) scale(1)";
+      // typewriter
+      typeWriter(wishesEl, "🎉 Happy Bornday, Nick Asrai 🎂⚽", 35);
+      setTimeout(()=> typeWriter(subwishEl, "🥳 Semoga mendapat IC biru :> 🎁✨", 32), 900);
+    }
+
+    startBtn.addEventListener('click', async ()=>{
+      // play music (handle autoplay policies)
+      try{ await music.play(); }catch(e){ console.warn("Autoplay blocked: ", e); }
+
+      // start balls regardless of image state; they'll switch to image once loaded
+      if(!running){
+        balls = Array.from({length:10}, ()=> new Ball());
+        running = true;
+        animate();
+      }
+
+      revealText();
+      startBtn.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
